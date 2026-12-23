@@ -1,53 +1,43 @@
-# BiliNote 浏览器插件
+# BiliNote 浏览器扩展
 
-把 BiliNote 的"视频链接 → Markdown 笔记"能力下沉到浏览器插件。当前为 P1 MVP（仅工具栏 popup）。
+[项目首页](../README.md) · [启动后端](../docs/getting-started.md) · [接口与数据](../docs/development.md)
 
-## 当前状态（P1 MVP）
+扩展使用 Vue 3、Vite 和 Manifest V3，可在哔哩哔哩、YouTube、抖音和快手的视频页提交笔记任务。生成、转写和问答由 BiliNote 后端处理。
 
-- ✅ 工具栏图标 popup：自动读当前 tab URL，识别支持平台，触发笔记生成
-- ✅ 设置页：后端地址、供应商/模型、画质、截图/跳转/风格默认值
-- ✅ 任务进度可视化、Markdown 渲染、复制 / 下载 .md
-- ✅ chrome.storage.local 持久化设置和最近 30 个任务
-- ⏳ P2：视频页悬浮按钮 + 右键菜单 + 浏览器 cookie 直通
-- ⏳ P3：side panel + 思维导图（markmap）
-- ⏳ P4：RAG 问答
+## 在 Chrome 或 Edge 中加载
 
-## 开发
+1. 启动 BiliNote 后端。使用 Node.js 20 或更高版本和 pnpm 9，在仓库根目录执行以下命令。
 
-依赖：node 20+ / pnpm 9+
+   ```bash
+   cd BillNote_extension
+   pnpm install
+   pnpm build
+   ```
 
-```bash
-cd BillNote_extension
-pnpm install
-pnpm dev      # watch 模式，产物输出到 ./extension/
-```
+2. 打开 `chrome://extensions/` 或 `edge://extensions/`，启用开发者模式，点击「加载已解压的扩展程序」，选择 `BillNote_extension/extension/`。
+3. 打开扩展设置，在「通用」中填写后端地址。源码模式默认填 `http://localhost:8483`，Compose 默认填 `http://localhost:3015`。地址末尾无需加 `/api`。
+4. 在「模型供应商」中配置模型，回到「通用」选择默认供应商和模型。可在「音频转写配置」「下载配置」与「部署监控」中检查后端状态。
 
-加载到 Chrome：
+## 提交和查看笔记
 
-1. `chrome://extensions/` → 打开右上"开发者模式"
-2. 点"加载已解压的扩展程序"，选 `BillNote_extension/extension/` 目录
-3. 启动后端：`cd backend && python main.py`（默认 8483）
-4. 浏览器开任意支持的视频页（B 站 / YouTube / 抖音 / 快手），点工具栏 BiliNote 图标
-5. 首次使用先打开"设置"，填后端地址 → 选供应商 + 模型
+- 在视频页点击工具栏图标，确认当前链接和笔记选项后提交。也可以使用页面悬浮按钮或右键菜单「用 BiliNote 总结此视频」。
+- 在支持侧边栏的浏览器中，可边看视频边读 Markdown、查看思维导图或使用 AI 问答。弹窗支持复制和下载 Markdown。
+- 扩展本地保存设置与最近 30 个任务。B 站视频可尝试从当前浏览器获取字幕，成功后随任务提交。
 
-## 后端要求
+[扩展清单](src/manifest.ts)申请了标签页、站点访问和 Cookie 等权限。请确认后端地址属于可信服务，再使用「下载配置」中的 Cookie 同步。同步会将登录凭据发送给该后端。
 
-后端 `backend/main.py` 的 CORS 白名单已通过 regex 兼容 `chrome-extension://`、`moz-extension://` 与本地 web。无需新增任何 backend endpoint。
+## 开发与打包
 
-## 构建发布
+在 `BillNote_extension/` 目录按需运行以下命令。
 
-```bash
-pnpm build         # 产物 → ./extension/
-pnpm pack:zip      # 打包 → ./extension.zip （上传 Chrome Web Store）
-pnpm pack:crx      # 打包 → ./extension.crx
-pnpm pack:xpi      # 打包 → ./extension.xpi （Firefox）
-```
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm dev` | 启动 Chromium 开发构建，保持终端运行 |
+| `pnpm dev-firefox` | 使用 Firefox 开发配置 |
+| `pnpm typecheck` | 运行 TypeScript 检查 |
+| `pnpm build` | 构建到 `extension/`，完成后在扩展管理页重新加载 |
+| `pnpm pack:zip` | 将已构建的扩展打包为 `extension.zip` |
 
-## 与桌面端的关系
+[弹窗](src/popup/)和[侧边栏](src/sidepanel/)负责交互。[后台脚本](src/background/main.ts)处理右键菜单等事件。[API 客户端](src/logic/api.ts)负责请求后端，[本地存储](src/logic/storage.ts)管理设置与任务记录。
 
-桌面 web 端（`BillNote_frontend/`）继续负责：供应商/模型管理、转写器配置、笔记历史。
-插件**不**复刻这些管理界面，仅消费已配置好的供应商。
-
-## 致谢
-
-骨架基于 [vitesse-webext](https://github.com/antfu-collective/vitesse-webext)（Antfu）。
+项目骨架基于 [vitesse-webext](https://github.com/antfu-collective/vitesse-webext)。
